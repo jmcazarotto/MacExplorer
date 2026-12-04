@@ -36,7 +36,7 @@ extension BrowserViewController {
         guard let index = tab.displayIndex.item(atRow: row), tab.visible.indices.contains(index) else { return nil }; return tab.visible[index]
     }
     func file(at indexPath: IndexPath) -> FileItem? {
-        guard let index = tab.displayIndex.item(section: indexPath.section, offset: indexPath.item), tab.visible.indices.contains(index) else { return nil }; return tab.visible[index]
+        guard indexPath.count == 2, let index = tab.displayIndex.item(section: indexPath.section, offset: indexPath.item), tab.visible.indices.contains(index) else { return nil }; return tab.visible[index]
     }
     func iconPath(for index: Int) -> IndexPath? {
         tab.displayIndex.position(forItem: index).map { IndexPath(item: $0.item, section: $0.section) }

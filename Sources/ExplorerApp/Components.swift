@@ -66,7 +66,7 @@ class Surface: NSView {
         color.setFill(); bounds.fill()
         if border { let pixel = 1 / (window?.backingScaleFactor ?? 2); Palette.line.setFill(); NSRect(x: 0, y: bounds.height - pixel, width: bounds.width, height: pixel).fill() }
     }
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 }
 
 @MainActor

@@ -429,7 +429,7 @@ final class BrowserViewController: NSViewController, NSTableViewDataSource, NSTa
         tab.scrollPositions[scrollKey] = activeScroll.contentView.bounds.origin.y
     }
     var selectedIndexes: IndexSet {
-        tab.isThisMac ? [] : viewMode.usesTable ? IndexSet(table.selectedRowIndexes.compactMap { tab.displayIndex.item(atRow: $0) }) : IndexSet(collection.selectionIndexPaths.compactMap { tab.displayIndex.item(section: $0.section, offset: $0.item) })
+        tab.isThisMac ? [] : viewMode.usesTable ? IndexSet(table.selectedRowIndexes.compactMap { tab.displayIndex.item(atRow: $0) }) : IndexSet(collection.selectionIndexPaths.compactMap { $0.count == 2 ? tab.displayIndex.item(section: $0.section, offset: $0.item) : nil })
     }
     var selectedItems: [FileItem] { selectedIndexes.compactMap { tab.visible.indices.contains($0) ? tab.visible[$0] : nil } }
 

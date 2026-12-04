@@ -12,6 +12,7 @@ extension BrowserViewController: NSCollectionViewDataSource, NSCollectionViewDel
         collection.backgroundColors = [.controlBackgroundColor]
         collection.register(FileIconItem.self, forItemWithIdentifier: FileIconItem.identifier)
         collection.register(FileGroupHeader.self, forSupplementaryViewOfKind: NSCollectionView.elementKindSectionHeader, withIdentifier: FileGroupHeader.identifier)
+        collection.register(NSView.self, forSupplementaryViewOfKind: NSCollectionView.elementKindInterItemGapIndicator, withIdentifier: NSUserInterfaceItemIdentifier("InterItemGap"))
         collection.dataSource = self; collection.delegate = self
         collection.autoresizingMask = [.width]
         collection.setAccessibilityLabel(L10n.text("Files, icon view"))
@@ -124,6 +125,9 @@ extension BrowserViewController: NSCollectionViewDataSource, NSCollectionViewDel
         NSSize(width: collectionView.bounds.width, height: tab.grouping.key == .none ? 0 : 36)
     }
     func collectionView(_ collectionView: NSCollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> NSView {
+        guard kind == NSCollectionView.elementKindSectionHeader else {
+            return collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: NSUserInterfaceItemIdentifier("InterItemGap"), for: indexPath)
+        }
         let header = collectionView.makeSupplementaryView(ofKind: kind, withIdentifier: FileGroupHeader.identifier, for: indexPath) as! FileGroupHeader
         return makeGroupHeader(section: indexPath.section, header: header)
     }
@@ -191,8 +195,7 @@ extension BrowserViewController: NSCollectionViewDataSource, NSCollectionViewDel
             proposed.pointee = index as NSIndexPath; operation.pointee = .on
             return FileDrag.operation(info, to: item.url)
         }
-        let lastSection = max(0, tab.groups.count - 1)
-        proposed.pointee = IndexPath(item: tab.displayIndex.count(inSection: lastSection), section: lastSection) as NSIndexPath; operation.pointee = .before
+        proposed.pointee = NSIndexPath(); operation.pointee = .on
         guard let destination = folderDestination else { return [] }
         return FileDrag.operation(info, to: destination)
     }

@@ -13,7 +13,7 @@ final class ContentResultCell: NSTableCellView {
     let sizeLabel = NSTextField(labelWithString: "")
     let kindLabel = NSTextField(labelWithString: "")
     private let picture = NSImageView()
-    override var isFlipped: Bool { true }
+    nonisolated override var isFlipped: Bool { true }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
