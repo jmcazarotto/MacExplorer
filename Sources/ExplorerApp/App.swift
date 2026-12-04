@@ -50,8 +50,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         else if let index = args.firstIndex(of: "--folder"), index + 1 < args.count {
             newWindow(urls: [URL(fileURLWithPath: args[index + 1], isDirectory: true)])
         } else if !pendingURLs.isEmpty {
-            newWindow(urls: pendingURLs)
+            let urls = pendingURLs
             pendingURLs = []
+            openExternalURLs(urls)
         } else {
             newWindow()
         }
@@ -62,10 +63,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func application(_ sender: NSApplication, openFiles filenames: [String]) {
         let urls = filenames.map { URL(fileURLWithPath: $0) }
         if !ready { pendingURLs += urls }
-        else if let current {
-            for url in urls { current.browser.openExternal(url) }
-        } else { newWindow(urls: urls) }
+        else { openExternalURLs(urls) }
         sender.reply(toOpenOrPrint: .success)
+    }
+
+    private func openExternalURLs(_ urls: [URL]) {
+        Task { [weak self] in
+            let targets = await Task.detached { BrowserViewController.externalTargets(for: urls) }.value
+            guard let self, !targets.isEmpty else { return }
+            if let current = self.current {
+                if let window = current.window {
+                    if window.isMiniaturized { window.deminiaturize(nil) }
+                    window.makeKeyAndOrderFront(nil)
+                }
+                for target in targets { current.browser.newTab(url: target.folder, selecting: target.selecting) }
+            } else {
+                let browser = BrowserViewController(urls: targets.map(\.folder), active: targets.count - 1)
+                for (index, target) in targets.enumerated() where !target.selecting.isEmpty && browser.tabs.indices.contains(index) {
+                    let tab = browser.tabs[index]
+                    tab.pendingSelections[tab.selectionKey] = target.selecting
+                }
+                let controller = ExplorerWindowController(session: WorkspaceSession(left: browser.session), initialBrowser: browser)
+                self.show(controller)
+            }
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

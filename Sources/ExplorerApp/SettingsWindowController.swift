@@ -260,6 +260,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
                 try await workspace.setDefaultApplication(at: target, toOpen: .folder)
                 if refreshFolderDefault() != targetID {
                     folderDefaultFailure = L10n.text("macOS did not apply the change.")
+                } else {
+                    let viewer: CFPropertyList? = isExplorer ? nil : (explorerID as CFString)
+                    CFPreferencesSetAppValue("NSFileViewer" as CFString, viewer, kCFPreferencesAnyApplication)
+                    CFPreferencesAppSynchronize(kCFPreferencesAnyApplication)
                 }
             } catch {
                 let error = error as NSError

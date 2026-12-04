@@ -433,10 +433,12 @@ final class BrowserViewController: NSViewController, NSTableViewDataSource, NSTa
     }
     var selectedItems: [FileItem] { selectedIndexes.compactMap { tab.visible.indices.contains($0) ? tab.visible[$0] : nil } }
 
-    func newTab(url: URL? = nil) {
+    func newTab(url: URL? = nil, selecting: Set<String> = []) {
         workspace?.activate(self)
         rememberSelection(); tab.searchTask?.cancel(); tab.loadTask?.cancel(); tab.sortTask?.cancel()
-        tabs.append(BrowserTab(url: url ?? tab.history.current)); activeIndex = tabs.count - 1
+        let created = BrowserTab(url: url ?? tab.history.current)
+        if !selecting.isEmpty { created.pendingSelections[created.selectionKey] = selecting }
+        tabs.append(created); activeIndex = tabs.count - 1
         updateChrome(); loadFolder(clear: true); saveSession(); view.window?.makeFirstResponder(activeFileView)
     }
     func activateTab(id: UUID) {
@@ -521,11 +523,36 @@ final class BrowserViewController: NSViewController, NSTableViewDataSource, NSTa
             if response == .OK, let url = panel.url { self?.navigate(url) }
         }
     }
+    nonisolated static func externalTargets(for urls: [URL]) -> [(folder: URL, selecting: Set<String>)] {
+        var targets: [(folder: URL, selecting: Set<String>)] = []
+        for url in urls where url.isFileURL {
+            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey])
+            var isDirectory = values?.isDirectory ?? false
+            if values?.isSymbolicLink == true {
+                var targetDir = ObjCBool(false)
+                if FileManager.default.fileExists(atPath: url.path, isDirectory: &targetDir) {
+                    isDirectory = targetDir.boolValue
+                }
+            }
+            if isDirectory && values?.isPackage != true {
+                targets.append((folder: url, selecting: []))
+            } else {
+                let parent = url.deletingLastPathComponent()
+                let item = FileOperationController.itemPath(url)
+                if let index = targets.firstIndex(where: { FileOperationController.itemPath($0.folder) == FileOperationController.itemPath(parent) && !$0.selecting.isEmpty }) {
+                    targets[index].selecting.insert(item)
+                } else {
+                    targets.append((folder: parent, selecting: [item]))
+                }
+            }
+        }
+        return targets
+    }
     func openExternal(_ url: URL) {
         Task { [weak self] in
-            let isDirectory = await Task.detached { (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }.value
+            let targets = await Task.detached { Self.externalTargets(for: [url]) }.value
             guard let self else { return }
-            self.newTab(url: isDirectory ? url : url.deletingLastPathComponent())
+            for target in targets { self.newTab(url: target.folder, selecting: target.selecting) }
         }
     }
 

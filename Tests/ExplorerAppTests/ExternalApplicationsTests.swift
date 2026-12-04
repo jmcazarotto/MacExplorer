@@ -64,4 +64,28 @@ struct ExternalApplicationsTests {
         #expect(performed == [.copy])
         #expect(palette.items.allSatisfy { $0.image != nil && $0.toolTip != nil })
     }
+
+    @Test func externalTargetsResolveFoldersFilesAndBundlesWithSelections() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("Explorer-ExternalTargets-\(UUID())", isDirectory: true)
+        let subfolder = root.appendingPathComponent("Projects", isDirectory: true)
+        let bundle = root.appendingPathComponent("Sample.app", isDirectory: true)
+        let firstFile = root.appendingPathComponent("first.txt")
+        let secondFile = root.appendingPathComponent("second.txt")
+        try FileManager.default.createDirectory(at: subfolder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: bundle.appendingPathComponent("Contents"), withIntermediateDirectories: true)
+        try Data().write(to: firstFile)
+        try Data().write(to: secondFile)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let targets = BrowserViewController.externalTargets(for: [subfolder, firstFile, secondFile, bundle])
+        #expect(targets.count == 2)
+        #expect(FileOperationController.itemPath(targets[0].folder) == FileOperationController.itemPath(subfolder))
+        #expect(targets[0].selecting.isEmpty)
+        #expect(FileOperationController.itemPath(targets[1].folder) == FileOperationController.itemPath(root))
+        #expect(targets[1].selecting == [
+            FileOperationController.itemPath(firstFile),
+            FileOperationController.itemPath(secondFile),
+            FileOperationController.itemPath(bundle)
+        ])
+    }
 }

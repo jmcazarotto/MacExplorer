@@ -40,7 +40,7 @@ final class FileOperationController {
         guard cutChangeCount == NSPasteboard.general.changeCount else { return [] }
         return Set(cutURLs.map(\.path))
     }
-    static func itemPath(_ url: URL) -> String {
+    nonisolated static func itemPath(_ url: URL) -> String {
         let item = url.standardizedFileURL
         return item.deletingLastPathComponent().resolvingSymlinksInPath().appendingPathComponent(item.lastPathComponent).path
     }
